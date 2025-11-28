@@ -9,9 +9,15 @@ class NewsRepositoryImpl implements NewsRepository {
   NewsRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<(Failure?, List<Article>?)> getTopHeadlines() async {
+  Future<(Failure?, List<Article>?)> getTopHeadlines({
+    String? category,
+    String? query,
+  }) async {
     try {
-      final remoteArticles = await remoteDataSource.getTopHeadlines();
+      final remoteArticles = await remoteDataSource.getTopHeadlines(
+        category: category,
+        query: query,
+      );
       return (null, remoteArticles);
     } on ServerFailure catch (e) {
       return (e, null);

@@ -14,7 +14,9 @@ class NewsViewModel extends ChangeNotifier {
   String? _errorMessage;
 
   NewsStatus get status => _status;
+
   List<Article> get articles => _articles;
+
   String? get errorMessage => _errorMessage;
 
   bool _isDisposed = false;
@@ -25,11 +27,23 @@ class NewsViewModel extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<void> fetchNews() async {
+  String? _selectedCategory;
+  String? _searchQuery;
+
+  String? get selectedCategory => _selectedCategory;
+
+  String? get searchQuery => _searchQuery;
+
+  Future<void> fetchNews({String? category, String? query}) async {
     _status = NewsStatus.loading;
     notifyListeners();
 
-    final result = await getTopHeadlinesUseCase(null);
+    _selectedCategory = category;
+    _searchQuery = query;
+
+    final result = await getTopHeadlinesUseCase(
+      GetTopHeadlinesParams(category: category, query: query),
+    );
 
     if (_isDisposed) return;
 
@@ -37,8 +51,18 @@ class NewsViewModel extends ChangeNotifier {
     final articles = result.$2;
 
     if (failure != null) {
-      _status = NewsStatus.error;
-      _errorMessage = failure.message;
+      if (query != null && _articles.isNotEmpty) {
+        _articles = _articles
+            .where(
+              (article) =>
+                  article.title.toLowerCase().contains(query.toLowerCase()),
+            )
+            .toList();
+        _status = NewsStatus.loaded;
+      } else {
+        _status = NewsStatus.error;
+        _errorMessage = failure.message;
+      }
     } else if (articles != null) {
       _status = NewsStatus.loaded;
       _articles = articles;
@@ -46,6 +70,18 @@ class NewsViewModel extends ChangeNotifier {
 
     if (!_isDisposed) {
       notifyListeners();
+    }
+  }
+
+  void filterByCategory(String category) {
+    fetchNews(category: category);
+  }
+
+  void searchNews(String query) {
+    if (query.isEmpty) {
+      fetchNews(category: _selectedCategory);
+    } else {
+      fetchNews(category: _selectedCategory, query: query);
     }
   }
 }

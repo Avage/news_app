@@ -5,7 +5,7 @@ import '../../core/error/failures.dart';
 import '../models/article_model.dart';
 
 abstract class NewsRemoteDataSource {
-  Future<List<ArticleModel>> getTopHeadlines();
+  Future<List<ArticleModel>> getTopHeadlines({String? category, String? query});
 }
 
 class NewsRemoteDataSourceImpl implements NewsRemoteDataSource {
@@ -14,12 +14,20 @@ class NewsRemoteDataSourceImpl implements NewsRemoteDataSource {
   NewsRemoteDataSourceImpl({required this.client});
 
   @override
-  Future<List<ArticleModel>> getTopHeadlines() async {
-    final response = await client.get(
-      Uri.parse(
-        '${Constants.baseUrl}${Constants.topHeadlinesEndpoint}?country=us&apiKey=${Constants.apiKey}',
-      ),
-    );
+  Future<List<ArticleModel>> getTopHeadlines({
+    String? category,
+    String? query,
+  }) async {
+    String url =
+        '${Constants.baseUrl}${Constants.topHeadlinesEndpoint}?country=us&apiKey=${Constants.apiKey}';
+    if (category != null) {
+      url += '&category=$category';
+    }
+    if (query != null) {
+      url += '&q=$query';
+    }
+
+    final response = await client.get(Uri.parse(url));
 
     if (response.statusCode == 200) {
       final Map<String, dynamic> jsonResponse = json.decode(response.body);
